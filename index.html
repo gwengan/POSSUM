@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POSSUM Vocabulary Word Lab</title>
+  <style>
+    :root {
+      --bg: #fff8ec;
+      --panel: #ffffff;
+      --ink: #24313d;
+      --muted: #65758a;
+      --primary: #6d5dfc;
+      --primary-dark: #5142d6;
+      --accent: #ffb84d;
+      --good: #2f9e44;
+      --bad: #d9480f;
+      --soft: #efeefe;
+      --soft2: #e8f7ee;
+      --shadow: 0 10px 24px rgba(40, 50, 80, 0.14);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 203, 112, 0.45), transparent 32rem),
+        radial-gradient(circle at bottom right, rgba(109, 93, 252, 0.18), transparent 28rem),
+        var(--bg);
+      line-height: 1.45;
+    }
+    header {
+      padding: 28px 18px 20px;
+      text-align: center;
+    }
+    .top-card {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+      border-radius: 28px;
+      background: rgba(255,255,255,0.82);
+      box-shadow: var(--shadow);
+      border: 3px solid rgba(255,255,255,0.8);
+    }
+    h1 {
+      font-size: clamp(2rem, 5vw, 4rem);
+      margin: 0;
+      letter-spacing: -0.04em;
+    }
+    h2 { margin-top: 0; font-size: 1.7rem; }
+    h3 { margin: 0 0 8px; }
+    p { margin: 0 0 12px; }
+    .subtitle {
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      color: var(--muted);
+      margin: 10px auto 0;
+      max-width: 820px;
+    }
+    .mascot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--soft);
+      font-size: 2.8rem;
+      margin-bottom: 8px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 1100px;
+      margin: 18px auto 0;
+      padding: 0 18px;
+    }
+    button, .button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: var(--primary);
+      color: white;
+      font-size: 1rem;
+      font-weight: 750;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--primary-dark);
+      transition: transform .08s ease, box-shadow .08s ease, background .2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button:hover, .button:hover { transform: translateY(-1px); }
+    button:active, .button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--primary-dark); }
+    button.secondary {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 5px 0 #d9d5ff;
+      border: 2px solid #d9d5ff;
+    }
+    button.small { padding: 8px 12px; font-size: .9rem; }
+    button.choice {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: none;
+      border: 2px solid #e5e7eb;
+      border-radius: 14px;
+      margin: 7px 0;
+      font-weight: 700;
+    }
+    button.choice:hover { border-color: var(--primary); }
+    button.choice.correct { background: #e8f7ee; border-color: var(--good); color: #14532d; }
+    button.choice.wrong { background: #fff0e8; border-color: var(--bad); color: #7c2d12; }
+    main {
+      max-width: 1100px;
+      margin: 20px auto 60px;
+      padding: 0 18px;
+    }
+    section { display: none; }
+    section.active { display: block; animation: fade .25s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+    .grid { display: grid; gap: 16px; }
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .panel {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 2px solid rgba(255,255,255,0.9);
+    }
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 12px;
+      margin: 16px 0 4px;
+    }
+    .word-pill {
+      background: #fff;
+      color: var(--ink);
+      border: 2px solid #e5e7eb;
+      border-radius: 18px;
+      box-shadow: none;
+      justify-content: center;
+      min-height: 58px;
+      position: relative;
+    }
+    .word-pill.selected { border-color: var(--primary); background: var(--soft); }
+    .word-pill.mastered::after {
+      content: "✓";
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      background: var(--good);
+      color: white;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border: 2px solid #fff;
+    }
+    .hero-word {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: 16px;
+      padding: 22px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, var(--soft), #fff);
+      border: 2px solid #dedaff;
+    }
+    .hero-word .word {
+      font-size: clamp(2.4rem, 7vw, 5rem);
+      font-weight: 900;
+      letter-spacing: -0.06em;
+      margin: 0;
+    }
+    .tag {
+      display: inline-block;
+      background: var(--accent);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-weight: 900;
+      font-size: .9rem;
+      color: #57380b;
+      margin: 4px 6px 4px 0;
+    }
+    .tag.soft { background: var(--soft2); color: #14532d; }
+    .tag.blue { background: #e7f0ff; color: #1e3a8a; }
+    .big-def {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 10px 0;
+    }
+    .sentence {
+      background: #fff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border-left: 6px solid var(--accent);
+      margin: 12px 0 0;
+    }
+    .possum-stack { display: grid; gap: 12px; }
+    .possum-row {
+      border: 2px solid #e5e7eb;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .possum-head {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      cursor: pointer;
+      background: #fafafa;
+    }
+    .letter {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.4rem;
+      font-weight: 900;
+      flex: none;
+    }
+    .possum-body { padding: 0 16px 16px 68px; display: none; }
+    .possum-row.open .possum-body { display: block; }
+    .activity-box {
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      padding: 14px;
+      border-radius: 16px;
+      margin-top: 10px;
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      border: 2px solid #d7dce4;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+      margin: 8px 0;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .feedback {
+      min-height: 28px;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .progress-wrap {
+      background: #e9ecef;
+      border-radius: 999px;
+      overflow: hidden;
+      height: 18px;
+      margin: 8px 0 16px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--primary));
+      transition: width .3s ease;
+    }
+    .score-bubble {
+      font-size: 3rem;
+      font-weight: 900;
+      text-align: center;
+      padding: 20px;
+      background: var(--soft2);
+      border-radius: 22px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    th { background: var(--soft); }
+    .print-only { display: none; }
+    .mini-note { color: var(--muted); font-size: .95rem; }
+    .story-word {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: #f1f5f9;
+      margin: 4px;
+      font-weight: 800;
+    }
+    @media (max-width: 820px) {
+      .grid.two, .grid.three { grid-template-columns: 1fr; }
+      .hero-word { grid-template-columns: 1fr; }
+      .possum-body { padding-left: 16px; }
+      nav { justify-content: stretch; }
+      nav button { flex: 1 1 auto; justify-content: center; }
+    }
+    @media print {
+      body { background: #fff; }
+      header, nav, .no-print { display: none !important; }
+      main { margin: 0; max-width: none; }
+      section { display: none !important; }
+      section.active { display: block !important; }
+      .panel { box-shadow: none; border: 1px solid #999; }
+      .print-only { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-card">
+      <div class="mascot" aria-hidden="true">🐾</div>
+      <h1>POSSUM Vocabulary Word Lab</h1>
+      <p class="subtitle">A playful vocabulary task for 7-year-old learners. Say it, spell it, use it, connect it, and remember it.</p>
+    </div>
+    <nav aria-label="Main sections">
+      <button data-section="task">Teacher Task</button>
+      <button data-section="learn">Learn Words</button>
+      <button data-section="possum">POSSUM Cards</button>
+      <button data-section="practice">Practice Games</button>
+      <button data-section="quiz">Quiz</button>
+      <button data-section="mission">Story Mission</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="task" class="active">
+      <div class="panel">
+        <h2>Vocabulary Learning Task: “POSSUM Word Detective”</h2>
+        <p><strong>Goal:</strong> Learn 10 new words by exploring their sounds, spelling, grammar, meaning, personal connections, and word families.</p>
+        <div class="grid two">
+          <div>
+            <h3>How to use with a child</h3>
+            <ol>
+              <li>Choose 2–3 target words per session.</li>
+              <li>Open <strong>Learn Words</strong> and introduce each word.</li>
+              <li>Use <strong>POSSUM Cards</strong> to talk through the six parts of word knowledge.</li>
+              <li>Play one <strong>Practice Game</strong>.</li>
+              <li>Finish with the <strong>Story Mission</strong>: say, draw, or write a silly mini-story using at least 5 target words.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>POSSUM steps</h3>
+            <ul>
+              <li><strong>P</strong>honology: Say it, clap it, listen for sounds.</li>
+              <li><strong>O</strong>rthography: Look at the spelling and letter patterns.</li>
+              <li><strong>S</strong>yntax: Check if it is an action word or describing word.</li>
+              <li><strong>S</strong>emantics: Meaning, examples, synonyms, antonyms.</li>
+              <li><strong>U</strong>nderstanding: Connect it to real life and act it out.</li>
+              <li><strong>M</strong>orphology: Word family and word endings.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="activity-box">
+          <h3>Suggested session script</h3>
+          <p>“Today we are word detectives. We won’t just memorise words — we will investigate them like a POSSUM. We will say the word, spell the word, work out how it fits in a sentence, talk about what it means, connect it to our life, and look at word families.”</p>
+        </div>
+        <div class="table-wrap">
+          <h3>Target words</h3>
+          <table id="wordTable"></table>
+        </div>
+        <button class="secondary no-print" onclick="window.print()">🖨️ Print teacher task</button>
+      </div>
+    </section>
+
+    <section id="learn">
+      <div class="grid two">
+        <div class="panel">
+          <h2>Choose a word</h2>
+          <p class="mini-note">A tick means the word has been marked as practised.</p>
+          <div id="wordGrid" class="word-grid"></div>
+        </div>
+        <div class="panel" id="learnCard"></div>
+      </div>
+    </section>
+
+    <section id="possum">
+      <div class="grid two">
+        <div class="panel">
+          <h2>POSSUM word card</h2>
+          <p>Pick a word, then open each POSSUM step.</p>
+          <select id="possumSelect" aria-label="Choose a word"></select>
+          <div id="possumSummary"></div>
+        </div>
+        <div class="panel">
+          <h2>Six-step explorer</h2>
+          <div id="possumStack" class="possum-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="practice">
+      <div class="panel">
+        <h2>Practice games</h2>
+        <p>Answer the question. Press “new question” to keep practising.</p>
+        <div class="grid two">
+          <div>
+            <label for="gameType"><strong>Choose game type:</strong></label>
+            <select id="gameType">
+              <option value="meaning">Match the meaning</option>
+              <option value="sentence">Fill the sentence</option>
+              <option value="grammar">Action word or describing word?</option>
+              <option value="wordfamily">Find the word family</option>
+            </select>
+            <button id="newPractice">🎲 New question</button>
+            <button class="secondary" id="resetProgress">Reset ticks</button>
+          </div>
+          <div>
+            <div class="progress-wrap" aria-label="Progress"><div id="progressBar" class="progress-bar"></div></div>
+            <p id="progressText" class="mini-note"></p>
+          </div>
+        </div>
+        <div id="practiceArea" class="activity-box"></div>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <div class="panel">
+        <h2>10-question quiz</h2>
+        <p>Try to get all 10. The quiz mixes meanings, sentences, and grammar.</p>
+        <button id="startQuiz">Start quiz</button>
+        <div id="quizArea" class="activity-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <section id="mission">
+      <div class="panel">
+        <h2>Story Mission: The Cozy Creature Cave</h2>
+        <p>Use at least <strong>5 target words</strong> to create a silly story, comic, or spoken retell.</p>
+        <div id="storyWords"></div>
+        <div class="grid two">
+          <div>
+            <h3>Story starter</h3>
+            <p class="sentence">In a gloomy forest, a gentle animal found an enormous door. Something was gleaming behind it...</p>
+            <label for="storyBox"><strong>Write or type your story here:</strong></label>
+            <textarea id="storyBox" placeholder="My story..."></textarea>
+            <button id="checkStory">Check my target words</button>
+            <button class="secondary" onclick="window.print()">Print task page</button>
+            <p id="storyFeedback" class="feedback"></p>
+          </div>
+          <div>
+            <h3>Drawing and talking prompts</h3>
+            <ul>
+              <li>Draw something <strong>enormous</strong> and something <strong>tiny</strong>.</li>
+              <li>Act out <strong>scurry</strong>, <strong>leap</strong>, <strong>nibble</strong>, and <strong>grumble</strong>.</li>
+              <li>Tell an adult: “My favourite word today is ___ because ___.”</li>
+              <li>Choose one adjective and one verb. Put them in the same sentence.</li>
+            </ul>
+            <div class="activity-box">
+              <h3>Sentence frames</h3>
+              <p>The ____ was so enormous that ____.</p>
+              <p>I had to scurry because ____.</p>
+              <p>The ____ looked gloomy, but then ____.</p>
+              <p>I was gentle when I ____.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const words = [
+      {
+        word: "Enormous", pos: "Adjective", type: "describing word",
+        def: "Very, very big.", kidDef: "So big it makes you say, ‘Wow!’",
+        syllables: "e-nor-mous", sounds: "Clap 3 beats: e / nor / mous. It starts with the /e/ sound.",
+        spelling: "Look for the ending -ous. Many describing words end in -ous, like famous or dangerous.",
+        syntax: "Use before a noun: an enormous whale, an enormous castle.",
+        semantics: "Similar: huge, giant, massive. Opposite: tiny, small.",
+        understanding: "Think of something enormous in real life: a building, a dinosaur, a truck, or a wave.",
+        morphology: "Word family: enormous, enormously. The ending -ly can turn it into a how word: enormously loud.",
+        sentence: "The enormous dragon was too big to fit inside the cozy cave.",
+        blank: "The _______ pumpkin was bigger than the table.",
+        synonyms: ["huge", "giant", "massive"], antonyms: ["tiny", "small"], family: ["enormous", "enormously"]
+      },
+      {
+        word: "Scurry", pos: "Verb", type: "action word",
+        def: "To move with quick, short steps like a mouse.", kidDef: "To hurry along with tiny, fast steps.",
+        syllables: "scur-ry", sounds: "Clap 2 beats: scur / ry. Listen for the /sk/ sound at the start.",
+        spelling: "It starts with sc. The double r helps make the middle sound strong: scurry.",
+        syntax: "Use it as an action: I scurry, they scurry, the mouse scurries.",
+        semantics: "Similar: scamper, hurry, dash. Opposite: stroll, creep slowly.",
+        understanding: "Act it out: take five tiny, quick steps across the room.",
+        morphology: "Word family: scurry, scurries, scurried, scurrying. Change y to i before -ed and -es.",
+        sentence: "The mouse had to scurry under the chair before the cat woke up.",
+        blank: "The ants _______ back to their nest with crumbs.",
+        synonyms: ["scamper", "hurry", "dash"], antonyms: ["stroll", "wander"], family: ["scurry", "scurries", "scurried", "scurrying"]
+      },
+      {
+        word: "Gleaming", pos: "Adjective", type: "describing word",
+        def: "Shining brightly or looking very clean.", kidDef: "Bright and shiny, like a clean trophy.",
+        syllables: "gleam-ing", sounds: "Clap 2 beats: gleam / ing. Stretch the long ee sound in gleam.",
+        spelling: "Base word: gleam. Add -ing to make gleaming.",
+        syntax: "Use before a noun: a gleaming sword, gleaming shoes.",
+        semantics: "Similar: shiny, sparkling, bright. Opposite: dull, dirty.",
+        understanding: "Find something in the room that looks gleaming or imagine a shiny treasure chest.",
+        morphology: "Word family: gleam, gleams, gleamed, gleaming. The ending -ing tells us it is happening or describing.",
+        sentence: "The pirate found a gleaming coin in the sand.",
+        blank: "Her _______ shoes looked brand new.",
+        synonyms: ["shiny", "sparkling", "bright"], antonyms: ["dull", "dirty"], family: ["gleam", "gleams", "gleamed", "gleaming"]
+      },
+      {
+        word: "Leap", pos: "Verb", type: "action word",
+        def: "To take a big jump into the air.", kidDef: "A big jump, usually higher or farther than a hop.",
+        syllables: "leap", sounds: "One beat: leap. It has a long ee sound spelled ea.",
+        spelling: "The letters ea can say /ee/ as in leap, team, and dream.",
+        syntax: "Use it as an action: I leap, she leaps, we leaped.",
+        semantics: "Similar: jump, spring, bound. Opposite: land, stay.",
+        understanding: "Make a safe pretend leap with your fingers or a toy animal.",
+        morphology: "Word family: leap, leaps, leaped, leaping. Drop nothing before adding -ing: leaping.",
+        sentence: "The frog can leap from one lily pad to the next.",
+        blank: "The superhero will _______ over the puddle.",
+        synonyms: ["jump", "spring", "bound"], antonyms: ["land", "stay"], family: ["leap", "leaps", "leaped", "leaping"]
+      },
+      {
+        word: "Cozy", pos: "Adjective", type: "describing word",
+        def: "Feeling warm, comfortable, and safe.", kidDef: "Snuggly, warm, and safe-feeling.",
+        syllables: "co-zy", sounds: "Clap 2 beats: co / zy. It starts with a hard /k/ sound spelled c.",
+        spelling: "The y at the end sounds like long e: cozy.",
+        syntax: "Use before a noun or after is: a cozy blanket; the room is cozy.",
+        semantics: "Similar: comfy, snug, warm. Opposite: chilly, uncomfortable.",
+        understanding: "Name one place where you feel cozy.",
+        morphology: "Word family: cozy, cozier, coziest, cozily. Change y to i in cozier and coziest.",
+        sentence: "The kitten slept in a cozy basket by the fire.",
+        blank: "I felt _______ under my soft blanket.",
+        synonyms: ["comfy", "snug", "warm"], antonyms: ["chilly", "uncomfortable"], family: ["cozy", "cozier", "coziest", "cozily"]
+      },
+      {
+        word: "Grumble", pos: "Verb", type: "action word",
+        def: "To complain in a low, quiet voice.", kidDef: "To mutter a complaint when you are annoyed.",
+        syllables: "grum-ble", sounds: "Clap 2 beats: grum / ble. Listen for the gr blend at the start.",
+        spelling: "It ends with -ble. Say the final part softly: grum-ble.",
+        syntax: "Use it as an action: I grumble, he grumbles, they grumbled.",
+        semantics: "Similar: complain, mutter, groan. Opposite: cheer, praise.",
+        understanding: "Use a pretend low voice: ‘Oh no, not broccoli again,’ but keep it kind and playful.",
+        morphology: "Word family: grumble, grumbles, grumbled, grumbling. Drop the silent e before -ing: grumbling.",
+        sentence: "Dad tried not to grumble when he stepped on a toy block.",
+        blank: "I might _______ if my socks feel wet.",
+        synonyms: ["complain", "mutter", "groan"], antonyms: ["cheer", "praise"], family: ["grumble", "grumbles", "grumbled", "grumbling"]
+      },
+      {
+        word: "Nibble", pos: "Verb", type: "action word",
+        def: "To take very small bites of food.", kidDef: "To eat with tiny little bites.",
+        syllables: "nib-ble", sounds: "Clap 2 beats: nib / ble. It starts with the /n/ sound.",
+        spelling: "It ends with -ble, just like grumble. Nibble has double b.",
+        syntax: "Use it as an action: I nibble, she nibbles, the rabbit nibbled.",
+        semantics: "Similar: peck, munch softly, bite gently. Opposite: gobble, gulp.",
+        understanding: "Pretend to nibble a cracker like a tiny rabbit.",
+        morphology: "Word family: nibble, nibbles, nibbled, nibbling. Drop the silent e before -ing: nibbling.",
+        sentence: "The rabbit will nibble the carrot very slowly.",
+        blank: "The hamster began to _______ a sunflower seed.",
+        synonyms: ["peck", "munch", "bite gently"], antonyms: ["gobble", "gulp"], family: ["nibble", "nibbles", "nibbled", "nibbling"]
+      },
+      {
+        word: "Gloomy", pos: "Adjective", type: "describing word",
+        def: "Dark, dim, or feeling a little bit sad.", kidDef: "Not bright; it can also mean feeling a bit sad.",
+        syllables: "gloom-y", sounds: "Clap 2 beats: gloom / y. Stretch the oo sound in gloom.",
+        spelling: "Base word: gloom. Add y to make gloomy, a describing word.",
+        syntax: "Use before a noun or after is: a gloomy day; the cave is gloomy.",
+        semantics: "Similar: dark, dim, sad. Opposite: bright, cheerful.",
+        understanding: "Is a rainy afternoon gloomy, cozy, or both? Tell why.",
+        morphology: "Word family: gloom, gloomy, gloomier, gloomiest, gloomily.",
+        sentence: "The gloomy tunnel looked scary until the lantern turned on.",
+        blank: "The sky looked _______ before the storm.",
+        synonyms: ["dark", "dim", "sad"], antonyms: ["bright", "cheerful"], family: ["gloom", "gloomy", "gloomier", "gloomiest", "gloomily"]
+      },
+      {
+        word: "Gather", pos: "Verb", type: "action word",
+        def: "To bring people or things together into one place.", kidDef: "To collect or bring together.",
+        syllables: "gath-er", sounds: "Clap 2 beats: gath / er. It starts with the /g/ sound.",
+        spelling: "The th spelling makes one sound in the middle: gather.",
+        syntax: "Use it as an action: I gather, we gather, they gathered.",
+        semantics: "Similar: collect, bring together, meet. Opposite: scatter, spread out.",
+        understanding: "Gather three pencils or toys into one pile.",
+        morphology: "Word family: gather, gathers, gathered, gathering. Add -ing to show the action is happening.",
+        sentence: "The class will gather on the mat for story time.",
+        blank: "Please _______ the cards and put them in a pile.",
+        synonyms: ["collect", "meet", "bring together"], antonyms: ["scatter", "spread out"], family: ["gather", "gathers", "gathered", "gathering"]
+      },
+      {
+        word: "Gentle", pos: "Adjective", type: "describing word",
+        def: "Being kind, soft, and careful.", kidDef: "Soft and careful, not rough.",
+        syllables: "gen-tle", sounds: "Clap 2 beats: gen / tle. It starts with a soft /j/ sound spelled g.",
+        spelling: "The le at the end is part of the last syllable: gentle.",
+        syntax: "Use before a noun or after is: gentle hands; the puppy is gentle.",
+        semantics: "Similar: kind, soft, careful. Opposite: rough, harsh.",
+        understanding: "Show gentle hands with a book, toy, or pretend pet.",
+        morphology: "Word family: gentle, gently, gentler, gentlest, gentleness. Add -ly to describe how: touch gently.",
+        sentence: "Use a gentle voice when the baby is sleeping.",
+        blank: "The vet was _______ with the tiny kitten.",
+        synonyms: ["kind", "soft", "careful"], antonyms: ["rough", "harsh"], family: ["gentle", "gently", "gentler", "gentlest", "gentleness"]
+      }
+    ];
+
+    const state = {
+      selected: 0,
+      mastered: new Set(JSON.parse(localStorage.getItem("possum-mastered") || "[]")),
+      quiz: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function saveMastered() {
+      localStorage.setItem("possum-mastered", JSON.stringify([...state.mastered]));
+      renderProgress();
+      renderWordGrid();
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return alert("Speech is not available in this browser.");
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.82;
+      utter.pitch = 1.05;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function showSection(id) {
+      document.querySelectorAll('main section').forEach(sec => sec.classList.remove('active'));
+      $(id).classList.add('active');
+      if (id === 'practice') makePractice();
+      if (id === 'quiz') resetQuizIntro();
+    }
+
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => showSection(btn.dataset.section));
+    });
+
+    function renderWordTable() {
+      const rows = words.map(w => `<tr><td><strong>${w.word}</strong><br><span class="mini-note">${w.pos}</span></td><td>${w.def}</td><td>${w.sentence}</td></tr>`).join('');
+      $('wordTable').innerHTML = `<thead><tr><th>Word</th><th>Child-friendly meaning</th><th>Example sentence</th></tr></thead><tbody>${rows}</tbody>`;
+    }
+
+    function renderWordGrid() {
+      $('wordGrid').innerHTML = words.map((w, i) => `<button class="word-pill ${i === state.selected ? 'selected' : ''} ${state.mastered.has(w.word) ? 'mastered' : ''}" data-index="${i}">${w.word}</button>`).join('');
+      document.querySelectorAll('.word-pill').forEach(btn => btn.addEventListener('click', () => {
+        state.selected = Number(btn.dataset.index);
+        renderWordGrid();
+        renderLearnCard();
+        $('possumSelect').value = state.selected;
+        renderPossum();
+      }));
+    }
+
+    function renderLearnCard() {
+      const w = words[state.selected];
+      $('learnCard').innerHTML = `
+        <div class="hero-word">
+          <div>
+            <p class="word">${w.word}</p>
+            <span class="tag">${w.pos}</span><span class="tag soft">${w.type}</span>
+            <p class="big-def">${w.kidDef}</p>
+            <p><strong>Definition:</strong> ${w.def}</p>
+            <p class="sentence"><strong>Example:</strong> ${w.sentence}</p>
+          </div>
+          <div>
+            <button onclick="speak('${w.word}. ${w.def.replace(/'/g, "\\'")} ${w.sentence.replace(/'/g, "\\'")}')">🔊 Listen</button>
+          </div>
+        </div>
+        <div class="grid two" style="margin-top:16px;">
+          <div class="activity-box"><strong>Synonyms:</strong><br>${w.synonyms.map(s => `<span class="tag blue">${s}</span>`).join('')}</div>
+          <div class="activity-box"><strong>Opposites:</strong><br>${w.antonyms.map(s => `<span class="tag">${s}</span>`).join('')}</div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button onclick="markCurrent()">✅ Mark as practised</button>
+          <button class="secondary" onclick="nextWord()">Next word →</button>
+        </div>
+      `;
+    }
+
+    window.markCurrent = function() {
+      state.mastered.add(words[state.selected].word);
+      saveMastered();
+    }
+    window.nextWord = function() {
+      state.selected = (state.selected + 1) % words.length;
+      renderWordGrid();
+      renderLearnCard();
+      $('possumSelect').value = state.selected;
+      renderPossum();
+    }
+
+    function renderPossumSelect() {
+      $('possumSelect').innerHTML = words.map((w, i) => `<option value="${i}">${w.word}</option>`).join('');
+      $('possumSelect').addEventListener('change', (e) => {
+        state.selected = Number(e.target.value);
+        renderWordGrid();
+        renderLearnCard();
+        renderPossum();
+      });
+    }
+
+    function renderPossum() {
+      const w = words[state.selected];
+      $('possumSummary').innerHTML = `
+        <div class="hero-word" style="margin-top:14px;">
+          <div><p class="word" style="font-size:2.8rem;">${w.word}</p><p class="big-def">${w.def}</p><p>${w.sentence}</p></div>
+          <button onclick="speak('${w.word}')">🔊 Say word</button>
+        </div>`;
+      const items = [
+        ["P", "Phonology: sounds", w.sounds, "Say it 3 times. Clap the syllables. What sound do you hear first?"],
+        ["O", "Orthography: spelling", w.spelling, `Look carefully. Spell it aloud: ${w.word.split('').join(' - ')}.`],
+        ["S", "Syntax: sentence job", `${w.word} is a ${w.pos.toLowerCase()} (${w.type}). ${w.syntax}`, "Make a sentence using the word."],
+        ["S", "Semantics: meaning", w.semantics, "Choose one similar word and one opposite word."],
+        ["U", "Understanding: connect it", w.understanding, "Tell about a time, place, object, or character that matches this word."],
+        ["M", "Morphology: word parts", w.morphology, `Word family: ${w.family.join(', ')}.`]
+      ];
+      $('possumStack').innerHTML = items.map((item, idx) => `
+        <div class="possum-row ${idx === 0 ? 'open' : ''}">
+          <div class="possum-head" tabindex="0" role="button" aria-expanded="${idx === 0}">
+            <div class="letter">${item[0]}</div>
+            <div><strong>${item[1]}</strong><br><span class="mini-note">${item[2]}</span></div>
+          </div>
+          <div class="possum-body">
+            <div class="activity-box">${item[3]}</div>
+          </div>
+        </div>`).join('');
+      document.querySelectorAll('.possum-head').forEach(head => {
+        head.addEventListener('click', () => head.parentElement.classList.toggle('open'));
+        head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') head.parentElement.classList.toggle('open'); });
+      });
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function randomWord() { return words[Math.floor(Math.random() * words.length)]; }
+    function makeOptions(answer, pool) {
+      return shuffle([answer, ...shuffle(pool.filter(x => x !== answer)).slice(0, 3)]);
+    }
+
+    function renderProgress() {
+      const pct = Math.round((state.mastered.size / words.length) * 100);
+      $('progressBar').style.width = `${pct}%`;
+      $('progressText').textContent = `${state.mastered.size} out of ${words.length} words marked as practised.`;
+    }
+
+    function makePractice() {
+      renderProgress();
+      const type = $('gameType').value;
+      const w = randomWord();
+      let prompt = '', answer = '', options = [];
+      if (type === 'meaning') {
+        prompt = `Which word means: “${w.def}”`;
+        answer = w.word;
+        options = makeOptions(answer, words.map(x => x.word));
+      } else if (type === 'sentence') {
+        prompt = w.blank;
+        answer = w.word.toLowerCase();
+        options = makeOptions(answer, words.map(x => x.word.toLowerCase()));
+      } else if (type === 'grammar') {
+        prompt = `What sentence job does <strong>${w.word}</strong> do?`;
+        answer = w.type;
+        options = shuffle(["action word", "describing word"]);
+      } else {
+        prompt = `Which word belongs in the same word family as <strong>${w.word}</strong>?`;
+        answer = shuffle(w.family.filter(x => x.toLowerCase() !== w.word.toLowerCase()))[0] || w.family[0];
+        const allFamily = words.flatMap(x => x.family).filter(x => x !== w.word && x !== answer);
+        options = makeOptions(answer, allFamily);
+      }
+      $('practiceArea').innerHTML = `
+        <h3>${prompt}</h3>
+        <div>${options.map(o => `<button class="choice" data-answer="${answer}" data-choice="${o}">${o}</button>`).join('')}</div>
+        <p id="practiceFeedback" class="feedback"></p>`;
+      document.querySelectorAll('#practiceArea .choice').forEach(btn => btn.addEventListener('click', () => checkPractice(btn, w.word)));
+    }
+
+    function checkPractice(btn, word) {
+      const answer = btn.dataset.answer.toLowerCase();
+      const choice = btn.dataset.choice.toLowerCase();
+      const buttons = document.querySelectorAll('#practiceArea .choice');
+      buttons.forEach(b => b.disabled = true);
+      if (choice === answer) {
+        btn.classList.add('correct');
+        $('practiceFeedback').innerHTML = `<span class="good">Correct! You practised ${word}.</span>`;
+        state.mastered.add(word);
+        saveMastered();
+      } else {
+        btn.classList.add('wrong');
+        buttons.forEach(b => { if (b.dataset.choice.toLowerCase() === answer) b.classList.add('correct'); });
+        $('practiceFeedback').innerHTML = `<span class="bad">Good try. The correct answer is ${btn.dataset.answer}.</span>`;
+      }
+    }
+
+    $('newPractice').addEventListener('click', makePractice);
+    $('gameType').addEventListener('change', makePractice);
+    $('resetProgress').addEventListener('click', () => {
+      if (confirm('Reset all practised ticks?')) {
+        state.mastered.clear();
+        saveMastered();
+      }
+    });
+
+    function resetQuizIntro() {
+      $('quizArea').style.display = 'none';
+      $('startQuiz').style.display = 'inline-flex';
+    }
+
+    function buildQuizQuestions() {
+      const qs = [];
+      words.forEach(w => {
+        qs.push({
+          prompt: `Which word means “${w.def}”?`,
+          answer: w.word,
+          options: makeOptions(w.word, words.map(x => x.word))
+        });
+      });
+      words.forEach(w => {
+        qs.push({
+          prompt: w.blank,
+          answer: w.word.toLowerCase(),
+          options: makeOptions(w.word.toLowerCase(), words.map(x => x.word.toLowerCase()))
+        });
+      });
+      words.forEach(w => {
+        qs.push({
+          prompt: `Is <strong>${w.word}</strong> an action word or a describing word?`,
+          answer: w.type,
+          options: shuffle(["action word", "describing word"])
+        });
+      });
+      return shuffle(qs).slice(0, 10);
+    }
+
+    $('startQuiz').addEventListener('click', () => {
+      state.quiz = { questions: buildQuizQuestions(), index: 0, score: 0, answered: false };
+      $('startQuiz').style.display = 'none';
+      $('quizArea').style.display = 'block';
+      renderQuizQuestion();
+    });
+
+    function renderQuizQuestion() {
+      const q = state.quiz.questions[state.quiz.index];
+      $('quizArea').innerHTML = `
+        <p class="mini-note">Question ${state.quiz.index + 1} of ${state.quiz.questions.length}</p>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${(state.quiz.index / state.quiz.questions.length) * 100}%"></div></div>
+        <h3>${q.prompt}</h3>
+        <div>${q.options.map(o => `<button class="choice" data-choice="${o}">${o}</button>`).join('')}</div>
+        <p id="quizFeedback" class="feedback"></p>`;
+      document.querySelectorAll('#quizArea .choice').forEach(btn => btn.addEventListener('click', () => answerQuiz(btn)));
+    }
+
+    function answerQuiz(btn) {
+      if (state.quiz.answered) return;
+      state.quiz.answered = true;
+      const q = state.quiz.questions[state.quiz.index];
+      const choice = btn.dataset.choice.toLowerCase();
+      const answer = q.answer.toLowerCase();
+      const buttons = document.querySelectorAll('#quizArea .choice');
+      buttons.forEach(b => b.disabled = true);
+      if (choice === answer) {
+        state.quiz.score++;
+        btn.classList.add('correct');
+        $('quizFeedback').innerHTML = `<span class="good">Correct!</span>`;
+      } else {
+        btn.classList.add('wrong');
+        buttons.forEach(b => { if (b.dataset.choice.toLowerCase() === answer) b.classList.add('correct'); });
+        $('quizFeedback').innerHTML = `<span class="bad">Good try. The answer is ${q.answer}.</span>`;
+      }
+      setTimeout(() => {
+        state.quiz.index++;
+        state.quiz.answered = false;
+        if (state.quiz.index >= state.quiz.questions.length) renderQuizResults();
+        else renderQuizQuestion();
+      }, 1050);
+    }
+
+    function renderQuizResults() {
+      const score = state.quiz.score;
+      const total = state.quiz.questions.length;
+      $('quizArea').innerHTML = `
+        <div class="score-bubble">${score}/${total}</div>
+        <h3>${score >= 8 ? 'Amazing word detective work!' : score >= 5 ? 'Good effort — keep practising!' : 'Nice start — try the Learn Words section again.'}</h3>
+        <p>For extra practice, choose 3 words and make a sentence for each one.</p>
+        <button onclick="document.getElementById('startQuiz').click()">Try another quiz</button>
+        <button class="secondary" onclick="showSection('practice')">Go to practice games</button>`;
+      $('startQuiz').style.display = 'inline-flex';
+      $('startQuiz').textContent = 'Restart quiz';
+    }
+
+    function renderStoryWords() {
+      $('storyWords').innerHTML = words.map(w => `<span class="story-word">${w.word}</span>`).join('');
+    }
+
+    $('checkStory').addEventListener('click', () => {
+      const text = $('storyBox').value.toLowerCase();
+      const used = words.filter(w => new RegExp(`\\b${w.word.toLowerCase()}\\b`).test(text));
+      const count = used.length;
+      if (count >= 5) {
+        $('storyFeedback').innerHTML = `<span class="good">Great! You used ${count} target words: ${used.map(w => w.word).join(', ')}.</span>`;
+        used.forEach(w => state.mastered.add(w.word));
+        saveMastered();
+      } else {
+        $('storyFeedback').innerHTML = `<span class="bad">You used ${count}. Try to use ${5 - count} more target word${5 - count === 1 ? '' : 's'}.</span>`;
+      }
+    });
+
+    renderWordTable();
+    renderWordGrid();
+    renderLearnCard();
+    renderPossumSelect();
+    renderPossum();
+    renderStoryWords();
+    renderProgress();
+  </script>
+</body>
+</html>
